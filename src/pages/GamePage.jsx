@@ -2,6 +2,9 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { useFamilyContext } from "../context/FamilyContext.jsx";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import { getRandomWord, shuffleLetters, getLevelLabel } from "../data/wordBank.js";
+import { getRandomQuiz } from "../data/quizBank.js";
+import { generateAiQuiz, formatQuestionsForGame } from "../lib/aiQuizClient.js";
+import { getRoleProfileByMemberId } from "../config/roleProfiles.js";
 
 /* ============================================================
    小游戏模块 — 双游戏模式
@@ -43,6 +46,10 @@ export default function GamePage() {
 
   // ---- 双游戏选择状态 ----
   const [selectedGame, setSelectedGame] = useState(null); // null | "quiz" | "puzzle"
+  const [selectedQuizQuestions, setSelectedQuizQuestions] = useState([]); // Quiz 随机化题目
+  const [localSelectedIndex, setLocalSelectedIndex] = useState(null); // Quiz 选中项（未提交）
+  const [isLoadingAiQuiz, setIsLoadingAiQuiz] = useState(false);
+  const [aiError, setAiError] = useState(null);
 
   // ====== Puzzle 游戏内部状态 ======
   const [level, setLevel] = useState(1);
@@ -108,11 +115,50 @@ export default function GamePage() {
   //   GAME SELECTION HANDLERS
   // ================================================================
 
-  const handleSelectQuiz = () => {
+  const handleSelectQuiz = async () => {
     if (!todayLog) return;
     initRef.current = true;
     setSelectedGame("quiz");
-    startQuiz(); // 触发 Context 的 started: true
+    setLocalSelectedIndex(null);
+    setAiError(null);
+
+    // Try AI-powered quiz generation first
+    const roleProfile = activeMember ? getRoleProfileByMemberId(activeMember.id) : null;
+
+    if (roleProfile) {
+      setIsLoadingAiQuiz(true);
+      try {
+        const result = await generateAiQuiz({
+          memberId: activeMember.id,
+          role: roleProfile.id,
+          diaryLog: {
+            learned: todayLog.learned || '',
+            difficulty: todayLog.difficulty || '',
+            story: todayLog.story || '',
+          },
+          notebook: [],
+          abilityModel: null,
+          count: roleProfile.maxQuestions,
+        });
+
+        if (result.success && result.questions.length > 0) {
+          const formatted = formatQuestionsForGame(result.questions);
+          setSelectedQuizQuestions(formatted);
+          startQuiz(formatted.length);
+          setIsLoadingAiQuiz(false);
+          return; // Success — don't fall through to static
+        }
+      } catch (error) {
+        console.warn('[AI Quiz] Generation failed, falling back:', error?.message || error);
+        setAiError(error?.message || 'Unknown error');
+      }
+      setIsLoadingAiQuiz(false);
+    }
+
+    // Fallback: use original static quiz bank
+    const selected = getRandomQuiz(10);
+    setSelectedQuizQuestions(selected);
+    startQuiz(selected.length);
   };
 
   const handleSelectPuzzle = () => {
@@ -369,12 +415,22 @@ export default function GamePage() {
   //   QUIZ GAME HANDLERS（复用 Context 逻辑）
   // ================================================================
 
+  // ---- 选择选项（仅高亮，不提交）----
   const handleQuizOptionSelect = (index) => {
-    answerQuiz(index);
+    if (quiz.answered) return;
+    setLocalSelectedIndex(index);
+  };
+
+  // ---- 提交答案 ----
+  const handleQuizSubmit = () => {
+    if (localSelectedIndex === null || quiz.answered) return;
+    const currentQ = selectedQuizQuestions[quiz.currentIndex];
+    answerQuiz(localSelectedIndex, currentQ);
   };
 
   const handleQuizNext = () => {
     nextQuiz();
+    setLocalSelectedIndex(null); // 重置本地选中
   };
 
   // Quiz 结束后返回选择
@@ -474,7 +530,7 @@ export default function GamePage() {
                 <span className="result-stat-label">{t("gameCorrect")}</span>
               </div>
               <div className="result-stat">
-                <span className="result-stat-value">{quizBank.length}</span>
+                <span className="result-stat-value">{selectedQuizQuestions.length || 10}</span>
                 <span className="result-stat-label">{t("gameTotalQuestions")}</span>
               </div>
               <div className="result-stat">
@@ -506,63 +562,95 @@ export default function GamePage() {
           <h2>{t("gameQuizRunningTitle")}</h2>
         </div>
 
-        {currentQuestion && (
-          <div className="quiz-game-area">
-            <div className="quiz-progress">
-              {t("gameQuestionProgress", { current: quiz.currentIndex + 1, total: quizBank.length })}
-              <span className="quiz-score-inline">{t("gameScoreInline", { points: quiz.score * 2 })}</span>
-            </div>
-
-            <div className="quiz-question-block">
-              <p className="quiz-question-text">{currentQuestion.question}</p>
-            </div>
-
-            <div className="quiz-options-list">
-              {currentQuestion.options.map((option, idx) => {
-                let optionClass = "quiz-option-btn";
-                if (quiz.answered) {
-                  if (idx === currentQuestion.correctIndex) {
-                    optionClass += " correct";
-                  } else if (idx === quiz.selectedIndex && idx !== currentQuestion.correctIndex) {
-                    optionClass += " wrong";
-                  }
-                }
-                if (quiz.selectedIndex === idx && !quiz.answered) {
-                  optionClass += " selected";
-                }
-                return (
-                  <button
-                    key={idx}
-                    className={optionClass}
-                    type="button"
-                    onClick={() => handleQuizOptionSelect(idx)}
-                    disabled={quiz.answered}
-                  >
-                    <span className="quiz-option-letter">{String.fromCharCode(65 + idx)}</span>
-                    <span className="quiz-option-text">{option}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {quiz.feedback && (
-              <p className={`quiz-feedback ${quiz.answered ? (quiz.selectedIndex === currentQuestion.correctIndex ? "success" : "error") : "info"}`}>
-                {quiz.feedback}
-              </p>
-            )}
-
-            <div className="quiz-actions">
-              {quiz.answered && (
-                <button className="button primary quiz-next-btn" type="button" onClick={handleQuizNext}>
-                  {quiz.currentIndex === quizBank.length - 1 ? t("gameViewResult") : t("gameNextQuestion")}
-                </button>
-              )}
-              <button className="ghost-button" type="button" onClick={handleBackToSelect}>
-                {t("gameBackSelect")}
-              </button>
-            </div>
+        {isLoadingAiQuiz && (
+          <div className="ai-quiz-loading" style={{ textAlign: 'center', padding: '40px 20px' }}>
+            <div style={{ fontSize: '2rem', marginBottom: '12px' }}>🪄</div>
+            <p style={{ color: 'var(--text-primary, #333)', fontSize: '1rem' }}>AI 正在为你量身出题...</p>
           </div>
         )}
+
+        {!isLoadingAiQuiz && aiError && quiz.started && (
+          <div className="ai-fallback-notice" style={{
+            textAlign: 'center', padding: '8px 16px', margin: '8px 0',
+            background: 'var(--warning-bg, #fff3cd)', color: 'var(--warning-text, #856404)',
+            borderRadius: '8px', fontSize: '0.85rem'
+          }}>
+            ⚡ AI 出题暂不可用，已切换到经典题库
+          </div>
+        )}
+
+        {(() => {
+          const currentQ = selectedQuizQuestions[quiz.currentIndex];
+          return currentQ ? (
+            <div className="quiz-game-area">
+              <div className="quiz-progress">
+                {t("gameQuestionProgress", { current: quiz.currentIndex + 1, total: selectedQuizQuestions.length })}
+                <span className="quiz-score-inline">{t("gameScoreInline", { points: quiz.score * 2 })}</span>
+              </div>
+
+              <div className="quiz-question-block">
+                <p className="quiz-question-text">{currentQ.question}</p>
+              </div>
+
+              <div className="quiz-options-list">
+                {currentQ.options.map((option, idx) => {
+                  let optionClass = "quiz-option-btn";
+                  if (quiz.answered) {
+                    // 已提交：显示正确/错误标记
+                    if (idx === currentQ.correctIndex) {
+                      optionClass += " correct";
+                    } else if (idx === quiz.selectedIndex && idx !== currentQ.correctIndex) {
+                      optionClass += " wrong";
+                    }
+                  } else if (localSelectedIndex === idx) {
+                    // 未提交：显示选中高亮
+                    optionClass += " selected";
+                  }
+                  return (
+                    <button
+                      key={idx}
+                      className={optionClass}
+                      type="button"
+                      onClick={() => handleQuizOptionSelect(idx)}
+                      disabled={quiz.answered}
+                    >
+                      <span className="quiz-option-letter">{String.fromCharCode(65 + idx)}</span>
+                      <span className="quiz-option-text">{option}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {quiz.feedback && (
+                <p className={`quiz-feedback ${quiz.answered ? (quiz.selectedIndex === currentQ.correctIndex ? "success" : "error") : "info"}`}>
+                  {quiz.feedback}
+                </p>
+              )}
+
+              <div className="quiz-actions">
+                {!quiz.answered ? (
+                  /* 未提交：显示确认答案按钮 */
+                  <button
+                    className="button primary quiz-submit-btn"
+                    type="button"
+                    onClick={handleQuizSubmit}
+                    disabled={localSelectedIndex === null}
+                  >
+                    {t("gameConfirmSubmit")}
+                  </button>
+                ) : (
+                  /* 已提交：显示下一题按钮 */
+                  <button className="button primary quiz-next-btn" type="button" onClick={handleQuizNext}>
+                    {quiz.currentIndex === selectedQuizQuestions.length - 1 ? t("gameViewResult") : t("gameNextQuestion")}
+                  </button>
+                )}
+                <button className="ghost-button" type="button" onClick={handleBackToSelect}>
+                  {t("gameBackSelect")}
+                </button>
+              </div>
+            </div>
+          ) : null;
+        })()}
       </div>
     );
   };

@@ -8,6 +8,8 @@ import {
   subscribeToAuthChanges,
   uploadLogFile,
 } from "../lib/familySync";
+import quizBank from "../data/quizBank";
+import { createEmptyAbilityModel, recordAnswer, deserializeAbilityModel, serializeAbilityModel } from '../config/abilityModel.js';
 
 const parentRoles = new Set(["爸爸", "妈妈"]);
 
@@ -28,29 +30,6 @@ const vocabularyCards = [
   { word: "listen", translation: "听", sentence: "I listened to BBC News and finished it." },
   { word: "diary", translation: "日记", sentence: "I wrote my English diary after dinner." },
   { word: "reward", translation: "奖励", sentence: "The monthly winner can choose a special reward." },
-];
-
-const quizBank = [
-  {
-    question: 'Which sentence means "我今天学了 20 个单词"?',
-    options: ["Today I learned 20 new words.", "Today I played 20 new games.", "Today I watched 20 movies.", "Today I cleaned 20 rooms."],
-    correctIndex: 0,
-  },
-  {
-    question: 'Choose the best expression for "坚持".',
-    options: ["keep going", "sleep early", "open the window", "wash dishes"],
-    correctIndex: 0,
-  },
-  {
-    question: 'Complete the sentence: "I was tired ___ finished my homework."',
-    options: ["but", "or", "so", "if"],
-    correctIndex: 0,
-  },
-  {
-    question: 'Which sentence talks about listening difficulty?',
-    options: ["I still could not understand everything, but I finished it.", "I ate a burger after school.", "My toy is under the desk.", "The cat sleeps on the sofa."],
-    correctIndex: 0,
-  },
 ];
 
 const defaultMembers = [
@@ -109,6 +88,7 @@ function createInitialState() {
     quizRewards: [],
     monthlySettlements: [],
     familyLogs: [],
+    abilityModels: {}, // keyed by memberId, populated lazily or from localStorage
   };
 }
 
@@ -220,6 +200,7 @@ export function FamilyProvider({ children }) {
     selectedIndex: null,
     feedback: "",
     result: "",
+    totalQuestions: 0,
   });
 
   const didHydrateRef = useRef(false);
@@ -274,6 +255,12 @@ export function FamilyProvider({ children }) {
   const familyNotebook = buildNotebook(state.logs);
   const todayNotebook = todayLog ? buildNotebook([todayLog]) : [];
   const settlementMonths = [...new Set([...state.logs.map((item) => item.monthKey), ...state.quizRewards.map((item) => item.monthKey)])].sort().reverse();
+
+  // Current member's ability model (lazy-init if missing)
+  const currentAbilityModel = (() => {
+    if (!activeMember) return null;
+    return state.abilityModels[activeMember.id] || null;
+  })();
 
   const saveStateToCloud = async (newState) => {
     try {
@@ -681,7 +668,7 @@ export function FamilyProvider({ children }) {
     setSettlementMessage({ text: `${selectedSettlementMonth} 结算完成，冠军是 ${winner.member.name}。`, tone: "success" });
   };
 
-  const startQuiz = () => {
+  const startQuiz = (totalQuestions = 0) => {
     if (!activeMember) {
       setDiaryMessage({ text: "请先登录成员。", tone: "error" });
       return;
@@ -690,13 +677,32 @@ export function FamilyProvider({ children }) {
       setDiaryMessage({ text: "请先完成今日日志。", tone: "error" });
       return;
     }
-    setQuiz({ unlocked: true, started: true, currentIndex: 0, score: 0, answered: false, selectedIndex: null, feedback: "", result: "" });
+    setQuiz({ unlocked: true, started: true, currentIndex: 0, score: 0, answered: false, selectedIndex: null, feedback: "", result: "", totalQuestions });
   };
 
-  const answerQuiz = (index) => {
+  const answerQuiz = (index, question) => {
     if (!quiz.started || quiz.answered) return;
-    const question = quizBank[quiz.currentIndex];
+    // question 由 GamePage 传入（支持随机化）
     const correct = index === question.correctIndex;
+
+    // Update ability model based on this answer
+    if (activeMember && question) {
+      const topic = question.id || `quiz_${question.category}_${quiz.currentIndex}`;
+      const dimension = question.category || 'vocabulary';
+      setState((current) => {
+        const currentModel = current.abilityModels[activeMember.id];
+        if (!currentModel) return current; // no model yet, skip
+        const updatedModel = recordAnswer(currentModel, topic, dimension, correct);
+        return {
+          ...current,
+          abilityModels: {
+            ...current.abilityModels,
+            [activeMember.id]: updatedModel,
+          },
+        };
+      });
+    }
+
     setQuiz((current) => ({
       ...current,
       answered: true,
@@ -711,7 +717,7 @@ export function FamilyProvider({ children }) {
       setQuiz((current) => ({ ...current, feedback: "请先选择一个答案。" }));
       return;
     }
-    if (quiz.currentIndex === quizBank.length - 1) {
+    if (quiz.currentIndex === quiz.totalQuestions - 1) {
       if (!activeMember) return;
       const finalScore = quiz.score;
       const bonus = finalScore * 2;
@@ -733,8 +739,8 @@ export function FamilyProvider({ children }) {
         ...current,
         started: false,
         result: alreadyRewarded
-          ? `${activeMember.name} 本次答对 ${finalScore} / ${quizBank.length} 题。今天的积分已经领取过了。`
-          : `${activeMember.name} 本次答对 ${finalScore} / ${quizBank.length} 题，获得 ${bonus} 分。`,
+          ? `${activeMember.name} 本次答对 ${finalScore} / ${quiz.totalQuestions} 题。今天的积分已经领取过了。`
+          : `${activeMember.name} 本次答对 ${finalScore} / ${quiz.totalQuestions} 题，获得 ${bonus} 分。`,
       }));
       return;
     }
@@ -904,6 +910,17 @@ export function FamilyProvider({ children }) {
     speakText,
     getRoleEmoji,
     isParentRole,
+    currentAbilityModel,           // current member's ability model
+    abilityModels: state.abilityModels,  // all members' ability models
+    initAbilityModel: (memberId) => {   // helper to lazy-init a member's model
+      setState((current) => {
+        if (current.abilityModels[memberId]) return current;
+        return {
+          ...current,
+          abilityModels: { ...current.abilityModels, [memberId]: createEmptyAbilityModel(memberId) },
+        };
+      });
+    },
   };
 
   return <FamilyContext.Provider value={value}>{children}</FamilyContext.Provider>;
