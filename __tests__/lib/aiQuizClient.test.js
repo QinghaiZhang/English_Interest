@@ -64,8 +64,8 @@ describe('aiQuizClient', () => {
       await expect(generateAiQuiz(baseRequest)).rejects.toThrow();
     });
 
-    it('should handle timeout via AbortController (>10s should abort)', async () => {
-      // Simulate a slow response that gets aborted
+    it('should handle timeout via AbortController (>25s should abort)', async () => {
+      // Simulate a slow response that exceeds the 25s timeout
       globalThis.fetch.mockImplementationOnce((_url, options) => {
         return new Promise((resolve, reject) => {
           if (options?.signal) {
@@ -73,10 +73,11 @@ describe('aiQuizClient', () => {
               reject(new DOMException('The operation was aborted', 'AbortError'));
             });
           }
+          // Resolve after 30s (exceeds the 25s client timeout)
           setTimeout(() => resolve({
             ok: true,
             json: async () => ({ success: true, questions: [], fallbackUsed: false }),
-          }), 15000);
+          }), 30000);
         });
       });
 
@@ -87,9 +88,9 @@ describe('aiQuizClient', () => {
         // Expected to timeout or succeed
       }
       const elapsed = Date.now() - startTime;
-      // Should complete within ~11s due to timeout
-      expect(elapsed).toBeLessThan(12000);
-    }, 15000);
+      // Should abort within ~26s due to 25s client timeout
+      expect(elapsed).toBeLessThan(27000);
+    }, 35000);
 
     it('should mark fallbackUsed=true when server indicates fallback', async () => {
       globalThis.fetch.mockResolvedValueOnce({

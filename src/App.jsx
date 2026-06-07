@@ -14,6 +14,8 @@ import RewardsPage from "./pages/RewardsPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import VocabPage from "./pages/VocabPage.jsx";
 import FamilyJournalPage from "./pages/FamilyJournalPage.jsx";
+import ShopPage from "./pages/ShopPage.jsx";
+import GraduationPage from "./pages/GraduationPage.jsx";
 
 function AppInner() {
   const { t } = useLanguage();
@@ -57,6 +59,8 @@ function AppInner() {
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/vocab" element={<VocabPage />} />
               <Route path="/family-journal" element={<FamilyJournalPage />} />
+              <Route path="/shop" element={<ShopPage />} />
+              <Route path="/graduation" element={<GraduationPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>

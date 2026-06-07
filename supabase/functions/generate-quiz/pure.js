@@ -9,14 +9,16 @@
 export function buildEdgeFunctionPrompt(request) {
   const sections = [];
 
-  // System Role based on member role
+  // System Role based on member role (or pet-feeding mode)
+  const isPetFeeding = request.mode === 'pet-feeding';
+  const roleKey = isPetFeeding ? 'pet-feeding' : (request.role || 'baby');
   const rolePrompts = {
     baby: '你是一位充满爱心和耐心的儿童英语老师，专门教 6-9 岁的孩子学英语。请用简单有趣的英文出题。',
     mom: '你是一位善于鼓励的成人英语教练。请根据学员的日志内容出实用的英语练习题。',
     dad: '你是一位专业的商务英语教练。请根据学员的工作场景需求出高质量的英语题目。',
+    'pet-feeding': '你是一位魔法世界的宠物训练师，在霍格沃茨对角巷工作。请根据学员的日记内容和TA的魔法宠物，生成有趣又有教育意义的英语题目。',
   };
-
-  const systemRole = rolePrompts[request.role] || rolePrompts.baby;
+  const systemRole = rolePrompts[roleKey] || rolePrompts.baby;
   sections.push(`# System Role\n${systemRole}`);
 
   // Diary context
@@ -41,9 +43,44 @@ export function buildEdgeFunctionPrompt(request) {
     sections.push(`\n## Vocabulary History\n${topWords.join(', ')}`);
   }
 
+  // Pet info (for pet-feeding mode)
+  if (isPetFeeding && request.petInfo) {
+    sections.push('\n## Magical Pet');
+    sections.push(`\nType: ${request.petInfo.type}`);
+    if (request.petInfo.name) sections.push(`\nName: ${request.petInfo.name}`);
+    sections.push(`\nLevel: ${request.petInfo.level || 1}`);
+    sections.push(`\nThe question should connect the pet (${request.petInfo.type}) with the learner's diary context.`);
+  }
+
   // Task instruction
   const count = request.count || 8;
-  sections.push(`
+
+  if (isPetFeeding) {
+    sections.push(`
+---
+# Task: Generate 1 English Quiz Question for Pet Feeding
+
+You are helping a student feed their magical pet. The student spends 1 point to feed the pet.
+
+Return JSON only (no markdown):
+{
+  "id": "feed_q1",
+  "type": "multiple-choice",
+  "category": "vocabulary|grammar|comprehension",
+  "question": "question that blends the pet with diary context",
+  "options": ["A", "B", "C", "D"],
+  "correctAnswer": 0-3,
+  "explanation": "encouraging explanation"
+}
+
+Requirements:
+- All content must be family-friendly and magical
+- The question MUST connect the pet (${request.petInfo?.type || 'unknown'}) with at least one keyword from the diary context
+- Keep it fun and encouraging — this is a daily feeding ritual!
+- Match the difficulty to the user's CEFR level
+`);
+  } else {
+    sections.push(`
 ---
 # Task: Generate ${count} English Quiz Questions
 
@@ -62,6 +99,7 @@ Requirements:
 - All content must be family-friendly (no violence, inappropriate content)
 - Include keywords from the learning context in at least half of the questions
 `);
+  }
 
   return sections.join('\n');
 }

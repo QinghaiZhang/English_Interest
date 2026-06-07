@@ -765,13 +765,6 @@
   [data-theme="hogwarts"] .app-shell {
     padding: 10px 0;
   }
-  [data-theme="hogwarts"] .nav-links {
-    gap: 5px;
-  }
-  [data-theme="hogwarts"] .nav-link {
-    padding: 7px 10px;
-    font-size: 0.78rem;
-  }
   [data-theme="hogwarts"] .brand h1 {
     font-size: 0.95rem;
   }
@@ -792,9 +785,50 @@
   }
 }
 
-  /* 移动端：装饰元素优化 */
+@media (max-width: 720px) {
+  /* 汉堡菜单：Hogwarts 主题 */
+  [data-theme="hogwarts"] .hamburger-btn {
+    display: flex;
+    background: rgba(26, 26, 46, 0.6);
+  }
+  [data-theme="hogwarts"] .hamburger-btn:hover {
+    background: rgba(26, 26, 46, 0.85);
+  }
+  [data-theme="hogwarts"] .hamburger-line {
+    background: #f0c75e;
+  }
 
-  /* 移动端：卡片优化 */
+  /* Hogwarts 移动端功能按钮 */
+  [data-theme="hogwarts"] .nav-right .lang-toggle,
+  [data-theme="hogwarts"] .nav-right .theme-toggle {
+    background: rgba(201, 168, 76, 0.15);
+    border: 1px solid rgba(201, 168, 76, 0.25);
+  }
+  [data-theme="hogwarts"] .user-badge {
+    background: rgba(201, 168, 76, 0.1);
+    color: #c8a84c;
+    border: 1px solid rgba(201, 168, 76, 0.2);
+  }
+
+  /* Hogwarts 移动端抽屉导航链接 */
+  [data-theme="hogwarts"] .mobile-nav-links .nav-link {
+    background: transparent;
+    color: #c8c0e0;
+    border: 1px solid transparent;
+    padding: 12px 16px;
+  }
+  [data-theme="hogwarts"] .mobile-nav-links .nav-link:hover {
+    color: #f0c75e;
+    background: rgba(201, 168, 76, 0.06);
+    border-color: rgba(201, 168, 76, 0.18);
+  }
+  [data-theme="hogwarts"] .mobile-nav-links .nav-link.active {
+    color: var(--bg-deep);
+    background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+    font-weight: 600;
+  }
+
+  /* 移动端：装饰元素优化 */
   [data-theme="hogwarts"] .scene-card,
   [data-theme="hogwarts"] .stat-pill,
   [data-theme="hogwarts"] .active-card {
@@ -806,6 +840,17 @@
   [data-theme="hogwarts"] input[type="password"] {
     font-size: 16px;  /* 防止iOS缩放 */
   }
+
+  /* 移动端：默认主题输入框 iOS 缩放防止 */
+  input[type="text"],
+  input[type="password"],
+  input[type="email"],
+  input[type="date"],
+  input[type="number"],
+  textarea {
+    font-size: 16px;
+  }
+}
 
 @media (max-width: 480px) {
   /* 超小屏幕：进一步减小装饰 */
@@ -928,6 +973,8 @@ a {
   padding: 0;
 }
 
+/* ===== 桌面端导航链接 ===== */
+.desktop-nav-links,
 .nav-links {
   display: flex;
   flex-wrap: wrap;
@@ -952,6 +999,83 @@ a {
 .nav-link.active {
   background: linear-gradient(135deg, var(--orange), var(--pink));
   color: var(--white);
+}
+
+/* ===== 右侧操作区（移动端：汉堡 + 功能按钮 + 用户）===== */
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.nav-actions {
+  display: contents; /* 让子元素参与 topbar 的 flex 布局 */
+}
+
+/* 汉堡菜单按钮 — 仅移动端显示 */
+.hamburger-btn {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s ease;
+}
+
+.hamburger-btn:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.hamburger-line {
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--ink);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.hamburger-btn.open .hamburger-line:nth-child(1) {
+  transform: translateY(7.5px) rotate(45deg);
+}
+
+.hamburger-btn.open .hamburger-line:nth-child(2) {
+  opacity: 0;
+}
+
+.hamburger-btn.open .hamburger-line:nth-child(3) {
+  transform: translateY(-7.5px) rotate(-45deg);
+}
+
+/* 移动端遮罩 */
+.mobile-overlay {
+  display: none;
+}
+
+/* 移动端导航抽屉 */
+.mobile-drawer {
+  display: none;
+}
+
+.mobile-nav-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0 4px;
+}
+
+.mobile-nav-links .nav-link {
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  border-radius: 12px;
 }
 
 .nav-user {
@@ -2053,6 +2177,25 @@ textarea {
   font-size: 16px;
 }
 
+.quiz-submit-btn {
+  padding: 14px 40px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  animation: pulse-subtle 2s ease-in-out infinite;
+}
+
+.quiz-submit-btn:disabled {
+  opacity: 0.4;
+  animation: none;
+  cursor: not-allowed;
+}
+
+@keyframes pulse-subtle {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
 /* Puzzle 内部包裹 */
 .puzzle-inner-wrap {
   margin-top: 16px;
@@ -2693,7 +2836,53 @@ textarea {
     width: min(100% - 20px, 1140px);
   }
 
-  .topbar,
+  /* ===== 移动端导航布局 ===== */
+  .hamburger-btn {
+    display: flex;
+  }
+
+  /* 顶栏保持一行：品牌 | 右侧操作区 */
+  .topbar {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .brand {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .brand h1 {
+    font-size: 0.85rem;
+  }
+  .brand .brand-kicker {
+    font-size: 0.6rem;
+  }
+
+  /* 右侧操作区 */
+  .nav-right {
+    gap: 4px;
+    align-items: center;
+  }
+
+  /* 隐藏桌面端导航链接 */
+  .desktop-nav-links {
+    display: none !important;
+  }
+
+  /* 显示移动端抽屉菜单 */
+  .mobile-drawer.open {
+    display: block;
+  }
+
+  .mobile-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: rgba(0, 0, 0, 0.25);
+    backdrop-filter: blur(2px);
+  }
+
   .nav-actions,
   .section-row,
   .leaderboard-item,
@@ -2751,6 +2940,36 @@ textarea {
 
   .inline-actions {
     flex-direction: column;
+  }
+
+  /* ===== 头部区域移动端优化 ===== */
+  .nav-right .lang-toggle,
+  .nav-right .theme-toggle {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+  }
+
+  .nav-user {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .user-badge {
+    padding: 6px 10px;
+    font-size: 0.72rem;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nav-user .ghost-button,
+  .nav-user .button.primary {
+    padding: 6px 12px;
+    font-size: 0.75rem;
+    width: auto;
+    white-space: nowrap;
   }
 
   .button,
@@ -3585,4 +3804,822 @@ textarea {
   .hero-actions .button {
     width: 100%;
   }
+
+  .panel,
+  .panel-admin {
+    padding: 16px;
+    margin: 16px 0;
+  }
+
+  .user-state-body {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+
+  .user-state-stat {
+    padding: 8px 2px;
+  }
+
+  .user-state-stat strong {
+    font-size: 1rem;
+  }
+
+  .user-state-stat span {
+    font-size: 0.7rem;
+  }
+}
+
+/* ============================================================
+   🪄 AI Quiz 加载动画 — 霍格沃茨魔法风格
+   ============================================================ */
+
+.ai-quiz-loading {
+  text-align: center;
+  padding: 48px 24px 36px;
+  position: relative;
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* —— 魔棒旋转 + 发光 —— */
+.ai-loading-wand {
+  font-size: 2.8rem;
+  line-height: 1;
+  margin-bottom: 16px;
+  animation: wand-float 2s ease-in-out infinite, wand-glow 1.8s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 12px rgba(212, 179, 78, 0.5));
+}
+
+@keyframes wand-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-10px) rotate(8deg); }
+  50% { transform: translateY(-4px) rotate(-4deg); }
+  75% { transform: translateY(-14px) rotate(6deg); }
+}
+
+@keyframes wand-glow {
+  0% { filter: drop-shadow(0 0 8px rgba(212, 179, 78, 0.3)); transform: scale(1); }
+  100% { filter: drop-shadow(0 0 22px rgba(212, 179, 78, 0.7)) drop-shadow(0 0 40px rgba(139, 105, 20, 0.25)); transform: scale(1.08); }
+}
+
+/* —— 文字 + 跳动省略号 —— */
+.ai-loading-text {
+  color: var(--ink-muted, #c4bce0);
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+.ai-loading-dots i {
+  font-style: normal;
+  font-weight: bold;
+  color: var(--gold, #d4b34e);
+  animation: dot-bounce 1.4s ease-in-out infinite;
+  display: inline-block;
+}
+.ai-loading-dots i:nth-child(2) { animation-delay: 0.2s; }
+.ai-loading-dots i:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dot-bounce {
+  0%, 80%, 100% { opacity: 0.2; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-4px); }
+}
+
+/* —— 星光粒子 —— */
+.ai-loading-sparkles {
+  position: absolute;
+  width: 200px;
+  height: 120px;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.sparkle {
+  position: absolute;
+  font-size: 0.85rem;
+  opacity: 0;
+  animation: sparkle-twinkle 2s ease-in-out infinite;
+}
+.s1 { top: 10px; left: 30%; animation-delay: 0s; color: var(--gold-light, #f0dd8a); }
+.s2 { top: 30px; right: 28%; animation-delay: 0.5s; color: var(--pink, #ff82b1); font-size: 0.65rem; }
+.s3 { top: 50px; left: 20%; animation-delay: 1s; color: var(--sky, #dff1ff); font-size: 0.55rem; }
+.s4 { bottom: 10px; right: 22%; animation-delay: 1.4s; color: var(--mint, #bbf2df); }
+
+@keyframes sparkle-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.2) rotate(180deg); }
+}
+
+/* 浅色主题兜底（非霍格沃茨模式） */
+[data-theme="light"] .ai-quiz-loading,
+[data-theme="default"] .ai-quiz-loading,
+:not([data-theme]) .ai-quiz-loading {
+  /* 保持通用样式，仅调整文字颜色 */
+}
+
+/* ============================================================
+   🛒 对角巷魔法商店 — Diagon Alley Shop
+   ============================================================ */
+
+.shop-balance {
+  text-align: center;
+  margin-bottom: 24px;
+  padding: 12px 24px;
+  background: var(--mint, #bbf2df);
+  border-radius: var(--radius-lg, 24px);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink, #26324a);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.shop-section {
+  margin-bottom: 40px;
+}
+
+.shop-section h3 {
+  font-size: 1.4rem;
+  margin-bottom: 16px;
+  color: var(--ink, #26324a);
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--line, rgba(38, 50, 74, 0.1));
+}
+
+/* Grid layout */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+/* Card base */
+.shop-card {
+  background: var(--white, #ffffff);
+  border: 1px solid var(--line, rgba(38, 50, 74, 0.1));
+  border-radius: var(--radius-xl, 34px);
+  padding: 24px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.shop-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--purple, #6d66ff), var(--pink, #ff82b1), var(--orange, #ff965d));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.shop-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 40px rgba(58, 43, 100, 0.15);
+  border-color: rgba(109, 102, 255, 0.2);
+}
+
+.shop-card:hover::before {
+  opacity: 1;
+}
+
+.shop-card h4 {
+  font-size: 1.15rem;
+  margin: 8px 0 6px;
+  color: var(--ink, #26324a);
+}
+
+/* Disabled state */
+.shop-card.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.shop-card.owned {
+  border-color: var(--mint, #bbf2df);
+  background: rgba(187, 242, 223, 0.15);
+}
+
+.shop-card.owned:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* Icon animations */
+.shop-icon {
+  font-size: 3.2rem;
+  line-height: 1.2;
+  margin-bottom: 4px;
+  display: inline-block;
+  animation: shop-icon-float 3s ease-in-out infinite;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.08));
+}
+
+.shop-card:nth-child(2) .shop-icon { animation-delay: 0.4s; }
+.shop-card:nth-child(3) .shop-icon { animation-delay: 0.8s; }
+.shop-card:nth-child(4) .shop-icon { animation-delay: 1.2s; }
+
+@keyframes shop-icon-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-10px) scale(1.06); }
+}
+
+/* Price & buy */
+.shop-price {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--orange-deep, #ff7e44);
+}
+
+.shop-desc {
+  font-size: 0.85rem;
+  color: var(--muted, #6a7590);
+  margin: 6px 0;
+  line-height: 1.45;
+  flex: 1;
+}
+
+.shop-effect {
+  font-size: 0.8rem;
+  color: var(--purple, #6d66ff);
+  font-style: italic;
+  margin: 4px 0 8px;
+  padding: 4px 10px;
+  background: rgba(109, 102, 255, 0.06);
+  border-radius: 12px;
+}
+
+.shop-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, rgba(38, 50, 74, 0.07));
+}
+
+/* Hover shimmer effect on cards */
+.shop-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.25),
+    transparent
+  );
+  transition: left 0.6s ease;
+}
+
+.shop-card:hover::after {
+  left: 120%;
+}
+
+/* Confirm modal */
+.confirm-modal {
+  max-width: 360px;
+  padding: 28px 24px;
+  text-align: center;
+  background: var(--white, #ffffff);
+  border-radius: var(--radius-xl, 34px);
+  box-shadow: var(--shadow, 0 24px 60px rgba(58, 43, 100, 0.14));
+}
+
+.confirm-modal h3 {
+  margin-bottom: 12px;
+}
+
+.confirm-modal .confirm-price {
+  font-size: 1.2rem;
+  margin: 12px 0;
+  color: var(--orange-deep, #ff7e44);
+  font-weight: 600;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+/* Hogwarts theme overrides */
+[data-theme="hogwarts"] .shop-card {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+}
+
+[data-theme="hogwarts"] .shop-card:hover {
+  border-color: var(--gold, #d4b34e);
+  box-shadow: 0 0 30px rgba(212, 179, 78, 0.15);
+}
+
+[data-theme="hogwarts"] .shop-balance {
+  background: rgba(212, 179, 78, 0.12);
+  color: var(--gold-light, #f0dd8a);
+}
+
+[data-theme="hogwarts"] .shop-price {
+  color: var(--gold-light, #f0dd8a);
+}
+
+[data-theme="hogwarts"] .shop-effect {
+  background: rgba(212, 179, 78, 0.08);
+  color: var(--gold-light, #f0dd8a);
+}
+
+/* ============================================================
+   🏠 PetCorner 宠物角样式
+   ============================================================ */
+
+.pet-corner {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1000;
+  background: var(--white, #ffffff);
+  border: 1px solid var(--line, rgba(38, 50, 74, 0.1));
+  border-radius: var(--radius-xl, 34px);
+  padding: 14px 18px;
+  box-shadow: 0 8px 32px rgba(58, 43, 100, 0.12);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  min-width: 180px;
+}
+
+.pet-corner:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(58, 43, 100, 0.18);
+}
+
+.pet-corner-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted, #6a7590);
+  font-size: 0.9rem;
+}
+
+.pet-corner-emoji {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.pet-corner-label {
+  font-size: 0.85rem;
+  color: var(--muted, #6a7590);
+}
+
+.pet-corner-badge {
+  background: var(--purple, #6d66ff);
+  color: white;
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-left: auto;
+}
+
+.pet-corner-active {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pet-corner-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pet-corner-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pet-corner-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ink, #26324a);
+}
+
+.pet-corner-level {
+  font-size: 0.75rem;
+  color: var(--orange-deep, #ff7e44);
+  font-weight: 700;
+}
+
+.pet-corner-progress {
+  height: 6px;
+  background: var(--line, rgba(38, 50, 74, 0.1));
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.pet-corner-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--purple, #6d66ff), var(--pink, #ff82b1));
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.pet-corner-feed {
+  background: var(--orange, #ff965d);
+  color: white;
+  border: none;
+  border-radius: 20px;
+  padding: 6px 16px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+  font-weight: 600;
+}
+
+.pet-corner-feed:hover {
+  background: var(--orange-deep, #ff7e44);
+  transform: scale(1.04);
+}
+
+.pet-corner-fed {
+  font-size: 0.8rem;
+  color: var(--success, #188d59);
+  text-align: center;
+}
+
+.pet-corner-graduated {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+/* Hogwarts theme */
+[data-theme="hogwarts"] .pet-corner {
+  background: rgba(8, 12, 26, 0.9);
+  border-color: var(--gold, #d4b34e);
+  backdrop-filter: blur(12px);
+}
+
+[data-theme="hogwarts"] .pet-corner-name {
+  color: var(--gold-light, #f0dd8a);
+}
+
+[data-theme="hogwarts"] .pet-corner-bar {
+  background: linear-gradient(90deg, var(--gold, #d4b34e), var(--gold-light, #f0dd8a));
+}
+
+/* ============================================================
+   🪄 魔法道具效果卡片
+   ============================================================ */
+
+.item-effect-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: var(--radius-lg, 24px);
+  margin-bottom: 12px;
+  animation: item-appear 0.4s ease-out;
+}
+
+@keyframes item-appear {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.item-effect-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.item-effect-label {
+  font-size: 0.75rem;
+  color: var(--muted, #6a7590);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.marauders-card {
+  background: rgba(109, 102, 255, 0.06);
+  border: 1px solid rgba(109, 102, 255, 0.15);
+}
+
+.marauders-card .hidden-word {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--purple, #6d66ff);
+  letter-spacing: 0.06em;
+}
+
+.pensieve-card {
+  background: rgba(255, 130, 177, 0.06);
+  border: 1px solid rgba(255, 130, 177, 0.15);
+}
+
+.grammar-hint-text {
+  margin-top: 8px;
+  padding: 10px 14px;
+  background: rgba(255, 130, 177, 0.08);
+  border-radius: 14px;
+  font-size: 0.9rem;
+  color: var(--ink, #26324a);
+  line-height: 1.5;
+}
+
+[data-theme="hogwarts"] .item-effect-card {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="hogwarts"] .marauders-card .hidden-word {
+  color: var(--gold-light, #f0dd8a);
+}
+
+[data-theme="hogwarts"] .grammar-hint-text {
+  background: rgba(212, 179, 78, 0.08);
+  color: var(--ink, #f0e6d2);
+}
+
+/* ============================================================
+   🐟 喂养弹窗 — PetFeedModal
+   ============================================================ */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fade-in 0.2s ease;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-content {
+  background: var(--white, #ffffff);
+  border-radius: var(--radius-xl, 34px);
+  box-shadow: var(--shadow, 0 24px 60px rgba(58, 43, 100, 0.14));
+  padding: 28px 24px;
+  max-width: 420px;
+  width: 90vw;
+  position: relative;
+  animation: modal-slide-up 0.3s ease-out;
+}
+
+@keyframes modal-slide-up {
+  from { opacity: 0; transform: translateY(30px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  cursor: pointer;
+  color: var(--muted, #6a7590);
+  line-height: 1;
+}
+
+.feed-modal {
+  text-align: center;
+}
+
+.feed-loading {
+  padding: 30px 0;
+}
+
+.feed-loading-icon {
+  font-size: 3.5rem;
+  animation: shop-icon-float 1.5s ease-in-out infinite;
+}
+
+.feed-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  font-size: 1.05rem;
+  color: var(--ink, #26324a);
+}
+
+.feed-pet-icon {
+  font-size: 2rem;
+}
+
+.feed-cost {
+  background: var(--orange, #ff965d);
+  color: white;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.feed-question {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  background: var(--mint, #bbf2df);
+  border-radius: var(--radius-lg, 24px);
+  line-height: 1.5;
+}
+
+.feed-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.feed-option {
+  padding: 12px 10px;
+  border: 2px solid var(--line, rgba(38, 50, 74, 0.15));
+  border-radius: 16px;
+  background: var(--white, #ffffff);
+  cursor: pointer;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+  color: var(--ink, #26324a);
+}
+
+.feed-option:hover {
+  border-color: var(--purple, #6d66ff);
+  background: rgba(109, 102, 255, 0.04);
+}
+
+.feed-option.selected {
+  border-color: var(--purple, #6d66ff);
+  background: rgba(109, 102, 255, 0.08);
+  font-weight: 600;
+}
+
+.feed-submit {
+  width: 100%;
+  padding: 12px;
+  font-size: 1rem;
+}
+
+.feed-submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.feed-result {
+  padding: 20px 0;
+  animation: item-appear 0.4s ease-out;
+}
+
+.feed-result-icon {
+  font-size: 2.8rem;
+  margin-bottom: 8px;
+}
+
+.feed-result h3 {
+  margin: 0 0 8px;
+}
+
+.feed-result.correct h3 {
+  color: var(--success, #188d59);
+}
+
+.feed-result.wrong h3 {
+  color: var(--danger, #d94f63);
+}
+
+.feed-result-explanation {
+  font-size: 0.9rem;
+  color: var(--muted, #6a7590);
+  margin: 8px 0;
+  line-height: 1.5;
+}
+
+.feed-growth {
+  font-weight: 700;
+  color: var(--orange-deep, #ff7e44);
+  font-size: 1.05rem;
+  animation: shop-icon-float 0.6s ease-in-out;
+}
+
+[data-theme="hogwarts"] .modal-content {
+  background: rgba(8, 12, 26, 0.95);
+  border: 1px solid var(--gold, #d4b34e);
+  backdrop-filter: blur(16px);
+}
+
+[data-theme="hogwarts"] .feed-question {
+  background: rgba(212, 179, 78, 0.08);
+  color: var(--gold-light, #f0dd8a);
+}
+
+[data-theme="hogwarts"] .feed-option {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: var(--ink, #f0e6d2);
+}
+
+[data-theme="hogwarts"] .feed-option:hover {
+  border-color: var(--gold, #d4b34e);
+}
+
+[data-theme="hogwarts"] .feed-option.selected {
+  border-color: var(--gold, #d4b34e);
+  background: rgba(212, 179, 78, 0.12);
+}
+
+/* ============================================================
+   🏛️ 毕业收藏馆 — GraduationPage
+   ============================================================ */
+
+.graduation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.graduation-card {
+  background: var(--white, #ffffff);
+  border: 1px solid var(--line, rgba(38, 50, 74, 0.1));
+  border-radius: var(--radius-xl, 34px);
+  padding: 24px 16px 20px;
+  text-align: center;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.graduation-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 36px rgba(58, 43, 100, 0.12);
+}
+
+.graduation-icon {
+  font-size: 3.2rem;
+  margin-bottom: 8px;
+  animation: shop-icon-float 3s ease-in-out infinite;
+}
+
+.graduation-name {
+  font-size: 1.1rem;
+  margin: 8px 0;
+  color: var(--ink, #26324a);
+}
+
+.graduation-levels {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin: 8px 0;
+}
+
+.star.filled {
+  font-size: 0.75rem;
+  animation: star-twinkle 2s ease-in-out infinite;
+}
+
+.star.filled:nth-child(2n) { animation-delay: 0.3s; }
+.star.filled:nth-child(3n) { animation-delay: 0.6s; }
+
+@keyframes star-twinkle {
+  0%, 100% { opacity: 0.5; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+.graduation-date {
+  font-size: 0.8rem;
+  color: var(--muted, #6a7590);
+  margin-top: 10px;
+}
+
+[data-theme="hogwarts"] .graduation-card {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--gold, #d4b34e);
+}
+
+[data-theme="hogwarts"] .graduation-name {
+  color: var(--gold-light, #f0dd8a);
 }

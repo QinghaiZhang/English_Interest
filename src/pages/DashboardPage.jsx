@@ -41,6 +41,7 @@ export default function DashboardPage() {
     handleDiarySubmit,
     handleWishSubmit,
     startQuiz,
+    state,
   } = useFamilyContext();
 
   // ---- 媒体状态 ----
@@ -57,6 +58,21 @@ export default function DashboardPage() {
   const timerRef = useRef(null);
   const fileInputRef = useRef(null);
   const audioInputRef = useRef(null);
+
+  // ---- 魔法道具效果 ----
+  const hasMaraudersMap = (state.items || []).some(
+    (i) => i.ownerMemberId === activeMember?.id && i.itemType === 'marauders-map'
+  );
+  const hasPensieve = (state.items || []).some(
+    (i) => i.ownerMemberId === activeMember?.id && i.itemType === 'pensieve'
+  );
+  const [dailyWord] = useState(() => {
+    const words = ['adventure', 'brilliant', 'curious', 'discover', 'enchanted', 'fantastic', 'glimmer', 'harmony', 'imagine', 'journey'];
+    const dayOfYear = Math.floor((Date.now() / 86400000) % 365);
+    return words[dayOfYear % words.length];
+  });
+  const [grammarHint, setGrammarHint] = useState(null);
+  const [hintLoading, setHintLoading] = useState(false);
 
   const canRecordAudio = typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia) && (window.isSecureContext || location.hostname === "localhost" || location.hostname === "127.0.0.1");
 
@@ -208,6 +224,56 @@ export default function DashboardPage() {
       </div>
 
       <div className="dashboard-grid">
+
+        {/* 活点地图：每日隐藏单词 */}
+        {hasMaraudersMap && (
+          <div className="item-effect-card marauders-card">
+            <span className="item-effect-icon">🗺️</span>
+            <div>
+              <span className="item-effect-label">活点地图 · 今日隐藏单词</span>
+              <strong className="hidden-word">{dailyWord}</strong>
+            </div>
+          </div>
+        )}
+
+        {/* 冥想盆：AI 语法提示 */}
+        {hasPensieve && todayLog && (
+          <div className="item-effect-card pensieve-card">
+            <span className="item-effect-icon">🕯️</span>
+            <div>
+              <span className="item-effect-label">冥想盆 · 语法提示</span>
+              {!grammarHint && !hintLoading && (
+                <button
+                  className="button small"
+                  onClick={() => {
+                    setHintLoading(true);
+                    const endpoint = window.location.origin.replace('http:', 'https:') + '/functions/v1/generate-quiz';
+                    fetch(endpoint, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        memberId: activeMember?.id,
+                        role: activeMember?.role || 'baby',
+                        diaryLog: { learned: todayLog.learned, difficulty: todayLog.difficulty, story: todayLog.story },
+                        count: 1,
+                        mode: 'pet-feeding',
+                        petInfo: { type: 'pensieve', name: '冥想盆', level: 1 },
+                      }),
+                    }).then(r => r.json()).then(data => {
+                      setGrammarHint(data.questions?.[0]?.explanation || 'Today your writing looks magical! Keep it up.');
+                    }).catch(() => {
+                      setGrammarHint('Focus on using complete sentences in your diary.');
+                    }).finally(() => setHintLoading(false));
+                  }}
+                >
+                  {hintLoading ? '思考中...' : '获取语法提示'}
+                </button>
+              )}
+              {grammarHint && <p className="grammar-hint-text">{grammarHint}</p>}
+            </div>
+          </div>
+        )}
+
         <article className="mission-card">
           <div className="section-row">
             <div>

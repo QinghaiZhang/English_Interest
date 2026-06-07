@@ -34,6 +34,8 @@ export default function GamePage() {
     speakText,
     currentMonthKey,
     todayKey,
+    state,
+    saveStateToCloud,
     // Quiz 游戏需要
     answerQuiz,
     nextQuiz,
@@ -326,7 +328,14 @@ export default function GamePage() {
     } else {
       const newWrong = wrongCount + 1;
       setWrongCount(newWrong);
-      setStreak(0);
+
+      // 隐形斗篷：答错不扣连击
+      const hasCloak = (state.items || []).some(
+        (i) => i.ownerMemberId === activeMember?.id && i.itemType === 'invisibility-cloak'
+      );
+      if (!hasCloak) {
+        setStreak(0);
+      }
       setFeedback({
         text: t("gameWrongFeedback", { word: currentWord.word.toUpperCase() }),
         tone: "error",
@@ -371,26 +380,33 @@ export default function GamePage() {
 
     if (!activeMember) return;
 
-    const alreadyRewarded = todayQuizReward !== null;
+    // 仅检查是否已领取过 Puzzle 积分（不跟 Quiz 混用）
+    const alreadyRewarded = state.quizRewards.some(
+      (item) => item.memberId === activeMember.id && item.dateKey === todayKey && item.gameType === 'spelling-puzzle'
+    );
     let resultText = "";
 
     if (finalScore > 0 && !alreadyRewarded) {
-      setState((current) => ({
-        ...current,
-        quizRewards: [
-          {
-            id: `puzzle_${Date.now()}`,
-            memberId: activeMember.id,
-            dateKey: todayKey,
-            monthKey: currentMonthKey,
-            score: finalCorrect,
-            pointsAwarded: finalScore,
-            createdAt: new Date().toISOString(),
-            gameType: "spelling-puzzle",
-          },
-          ...current.quizRewards,
-        ],
-      }));
+      setState((current) => {
+        const newState = {
+          ...current,
+          quizRewards: [
+            {
+              id: `puzzle_${Date.now()}`,
+              memberId: activeMember.id,
+              dateKey: todayKey,
+              monthKey: currentMonthKey,
+              score: finalCorrect,
+              pointsAwarded: finalScore,
+              createdAt: new Date().toISOString(),
+              gameType: "spelling-puzzle",
+            },
+            ...current.quizRewards,
+          ],
+        };
+        saveStateToCloud(newState);  // P0-1: 同步到云端
+        return newState;
+      });
       resultText = t("gamePuzzleFinalResult", { name: activeMember.name, correct: finalCorrect, total: PUZZLE_ROUND_SIZE, points: finalScore });
     } else if (alreadyRewarded) {
       resultText = t("gamePuzzleAlreadyRewarded", { name: activeMember.name, correct: finalCorrect, total: PUZZLE_ROUND_SIZE });
@@ -563,9 +579,17 @@ export default function GamePage() {
         </div>
 
         {isLoadingAiQuiz && (
-          <div className="ai-quiz-loading" style={{ textAlign: 'center', padding: '40px 20px' }}>
-            <div style={{ fontSize: '2rem', marginBottom: '12px' }}>🪄</div>
-            <p style={{ color: 'var(--text-primary, #333)', fontSize: '1rem' }}>AI 正在为你量身出题...</p>
+          <div className="ai-quiz-loading">
+            <div className="ai-loading-wand">🪄</div>
+            <p className="ai-loading-text">
+              AI 正在为你量身出题<span className="ai-loading-dots"><i>.</i><i>.</i><i>.</i></span>
+            </p>
+            <div className="ai-loading-sparkles" aria-hidden="true">
+              <span className="sparkle s1">✦</span>
+              <span className="sparkle s2">✧</span>
+              <span className="sparkle s3">✦</span>
+              <span className="sparkle s4">✧</span>
+            </div>
           </div>
         )}
 

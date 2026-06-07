@@ -51,6 +51,57 @@ describe('Edge Function Pure Logic', () => {
       expect(prompt).toBeTruthy();
       expect(prompt.length).toBeGreaterThan(50);
     });
+
+    // ===== pet-feeding mode =====
+
+    it('should include pet info in prompt when mode is pet-feeding', () => {
+      const petRequest = {
+        ...baseRequest,
+        count: 1,
+        mode: 'pet-feeding',
+        petInfo: { type: 'owl', name: 'Hedwig', level: 3 },
+      };
+      const prompt = buildEdgeFunctionPrompt(petRequest);
+      expect(prompt).toContain('owl');
+      expect(prompt).toContain('level');
+      expect(prompt).toContain('pet');
+    });
+
+    it('should generate exactly 1 question for pet-feeding mode', () => {
+      const petRequest = {
+        ...baseRequest,
+        count: 1,
+        mode: 'pet-feeding',
+        petInfo: { type: 'owl', name: 'Hedwig', level: 3 },
+      };
+      const prompt = buildEdgeFunctionPrompt(petRequest);
+      expect(prompt).toContain('1 English');
+    });
+
+    it('should mention diary keywords in pet-feeding prompt', () => {
+      const petRequest = {
+        ...baseRequest,
+        count: 1,
+        mode: 'pet-feeding',
+        petInfo: { type: 'owl', name: 'Hedwig', level: 3 },
+      };
+      const prompt = buildEdgeFunctionPrompt(petRequest);
+      expect(prompt.toLowerCase()).toContain('cat');
+      expect(prompt.toLowerCase()).toContain('dog');
+    });
+
+    it('should use pet-trainer role for pet-feeding instead of default', () => {
+      const petRequest = {
+        ...baseRequest,
+        count: 1,
+        mode: 'pet-feeding',
+        petInfo: { type: 'owl', name: 'Hedwig', level: 3 },
+      };
+      const prompt = buildEdgeFunctionPrompt(petRequest);
+      // pet-feeding mode should use a magic-world trainer role, not the default baby teacher
+      expect(prompt).not.toContain('儿童英语老师');
+      expect(prompt).toContain('魔法');
+    });
   });
 
   describe('validateQuizResponse(data)', () => {

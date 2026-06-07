@@ -1,5 +1,6 @@
-const QUIZ_ENDPOINT = '/functions/v1/generate-quiz';
-const REQUEST_TIMEOUT_MS = 10000;
+// 使用绝对 HTTPS 路径，避免阿里云 WAF 层 HTTP→HTTPS 301 将 POST 转 GET
+const QUIZ_ENDPOINT = window.location.origin.replace('http:', 'https:') + '/functions/v1/generate-quiz';
+const REQUEST_TIMEOUT_MS = 25000;
 
 /**
  * Generate an AI quiz by calling the Edge Function endpoint.

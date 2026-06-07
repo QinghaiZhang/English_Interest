@@ -8,7 +8,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.js'],
-    include: ['__tests__/**/*.test.js', 'src/**/*.test.js'],
+    include: ['__tests__/**/*.test.js', '__tests__/**/*.test.jsx', 'src/**/*.test.js', 'src/**/*.test.jsx'],
   },
   resolve: {
     alias: {

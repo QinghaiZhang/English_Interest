@@ -10,6 +10,7 @@ import {
 } from "../lib/familySync";
 import quizBank from "../data/quizBank";
 import { createEmptyAbilityModel, recordAnswer, deserializeAbilityModel, serializeAbilityModel } from '../config/abilityModel.js';
+import { getTotalPoints, purchaseItem as purchaseItemPure, feedPet as feedPetPure, completeFeeding as completeFeedingPure } from './familyShopLogic.js';
 
 const parentRoles = new Set(["爸爸", "妈妈"]);
 
@@ -70,6 +71,10 @@ function normalizeCloudState(cloudState) {
   if (!cloudState) return cloudState;
   return {
     ...cloudState,
+    abilityModels: cloudState.abilityModels || {},
+    pets: cloudState.pets || [],
+    items: cloudState.items || [],
+    purchases: cloudState.purchases || [],
     members: cloudState.members.map((member) => {
       const defaults = defaultMemberMap.get(member.id);
       return {
@@ -89,6 +94,9 @@ function createInitialState() {
     monthlySettlements: [],
     familyLogs: [],
     abilityModels: {}, // keyed by memberId, populated lazily or from localStorage
+    pets: [],
+    items: [],
+    purchases: [],
   };
 }
 
@@ -219,22 +227,21 @@ export function FamilyProvider({ children }) {
   const boundAuthMember = authState.username ? state.members.find((member) => (member.authUsername || "").toLowerCase() === authState.username.toLowerCase()) || null : null;
 
   const getMemberTotalPoints = (memberId) => {
-    const logPoints = state.logs.filter((item) => item.memberId === memberId).reduce((sum, item) => sum + item.pointsAwarded, 0);
-    const gamePoints = state.quizRewards.filter((item) => item.memberId === memberId).reduce((sum, item) => sum + item.pointsAwarded, 0);
-    return logPoints + gamePoints;
+    return getTotalPoints(state, memberId);
   };
 
   const getMemberMonthlyPoints = (memberId, monthKey) => {
-    const logPoints = state.logs.filter((item) => item.memberId === memberId && item.monthKey === monthKey).reduce((sum, item) => sum + item.pointsAwarded, 0);
-    const gamePoints = state.quizRewards.filter((item) => item.memberId === memberId && item.monthKey === monthKey).reduce((sum, item) => sum + item.pointsAwarded, 0);
+    const logPoints = (state.logs || []).filter((item) => item.memberId === memberId && item.monthKey === monthKey).reduce((sum, item) => sum + (item.pointsAwarded || 0), 0);
+    const gamePoints = (state.quizRewards || []).filter((item) => item.memberId === memberId && item.monthKey === monthKey).reduce((sum, item) => sum + (item.pointsAwarded || 0), 0);
+    // 月度只计算赚的积分，不扣除消费（消费从总积分扣）
     return logPoints + gamePoints;
   };
 
   const getMonthlyRanking = (monthKey) =>
-    state.members.map((member) => ({ member, points: getMemberMonthlyPoints(member.id, monthKey) })).filter((item) => item.points > 0).sort((left, right) => right.points - left.points);
+    state.members.map((member) => ({ member, points: getMemberMonthlyPoints(member.id, monthKey) })).sort((left, right) => right.points - left.points);
 
   const getStreak = (memberId) => {
-    const dates = state.logs.filter((item) => item.memberId === memberId).map((item) => item.dateKey).sort().reverse();
+    const dates = (state.logs || []).filter((item) => item.memberId === memberId).map((item) => item.dateKey).sort().reverse();
     if (!dates.length) return 0;
     let streak = 0;
     const cursor = new Date(`${todayKey}T00:00:00`);
@@ -259,7 +266,7 @@ export function FamilyProvider({ children }) {
   // Current member's ability model (lazy-init if missing)
   const currentAbilityModel = (() => {
     if (!activeMember) return null;
-    return state.abilityModels[activeMember.id] || null;
+    return (state.abilityModels || {})[activeMember.id] || null;
   })();
 
   const saveStateToCloud = async (newState) => {
@@ -668,6 +675,31 @@ export function FamilyProvider({ children }) {
     setSettlementMessage({ text: `${selectedSettlementMonth} 结算完成，冠军是 ${winner.member.name}。`, tone: "success" });
   };
 
+  // ---- 魔法商店：购买道具 / 喂养宠物 / 完成喂养 ----
+
+  const purchaseItem = (itemType) => {
+    if (!activeMember) throw new Error('not logged in');
+    const newState = purchaseItemPure(state, activeMember.id, itemType, todayKey);
+    setState(newState);
+    saveStateToCloud(newState);
+    return newState;
+  };
+
+  const feedPet = (petId) => {
+    if (!activeMember) throw new Error('not logged in');
+    const newState = feedPetPure(state, activeMember.id, petId, todayKey);
+    setState(newState);
+    saveStateToCloud(newState);
+    return newState;
+  };
+
+  const completeFeeding = (petId, correct) => {
+    const newState = completeFeedingPure(state, petId, correct);
+    setState(newState);
+    saveStateToCloud(newState);
+    return newState;
+  };
+
   const startQuiz = (totalQuestions = 0) => {
     if (!activeMember) {
       setDiaryMessage({ text: "请先登录成员。", tone: "error" });
@@ -690,13 +722,14 @@ export function FamilyProvider({ children }) {
       const topic = question.id || `quiz_${question.category}_${quiz.currentIndex}`;
       const dimension = question.category || 'vocabulary';
       setState((current) => {
-        const currentModel = current.abilityModels[activeMember.id];
+        const models = current.abilityModels || {};
+        const currentModel = models[activeMember.id];
         if (!currentModel) return current; // no model yet, skip
         const updatedModel = recordAnswer(currentModel, topic, dimension, correct);
         return {
           ...current,
           abilityModels: {
-            ...current.abilityModels,
+            ...models,
             [activeMember.id]: updatedModel,
           },
         };
@@ -721,7 +754,9 @@ export function FamilyProvider({ children }) {
       if (!activeMember) return;
       const finalScore = quiz.score;
       const bonus = finalScore * 2;
-      const alreadyRewarded = state.quizRewards.some((item) => item.memberId === activeMember.id && item.dateKey === todayKey);
+      const alreadyRewarded = state.quizRewards.some(
+        (item) => item.memberId === activeMember.id && item.dateKey === todayKey && item.gameType !== 'spelling-puzzle'
+      );
       if (!alreadyRewarded) {
         setState((current) => {
           const newState = {
@@ -904,20 +939,25 @@ export function FamilyProvider({ children }) {
     handleSaveEdit,
     handleDeleteMember,
     handleSettlement,
+    purchaseItem,
+    feedPet,
+    completeFeeding,
     startQuiz,
     answerQuiz,
     nextQuiz,
     speakText,
     getRoleEmoji,
     isParentRole,
+    saveStateToCloud,               // exposed for GamePage Puzzle cloud sync
     currentAbilityModel,           // current member's ability model
-    abilityModels: state.abilityModels,  // all members' ability models
+    abilityModels: state.abilityModels || {},  // all members' ability models
     initAbilityModel: (memberId) => {   // helper to lazy-init a member's model
       setState((current) => {
-        if (current.abilityModels[memberId]) return current;
+        const models = current.abilityModels || {};
+        if (models[memberId]) return current;
         return {
           ...current,
-          abilityModels: { ...current.abilityModels, [memberId]: createEmptyAbilityModel(memberId) },
+          abilityModels: { ...models, [memberId]: createEmptyAbilityModel(memberId) },
         };
       });
     },
